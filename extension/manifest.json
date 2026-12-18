@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "AudioSeam",
+  "version": "0.1.1",
+  "description": "Lets the AudioSeam desktop app see which tab is playing sound and pause or resume it. Talks only to AudioSeam on this computer.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "permissions": ["tabs", "scripting", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["main.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}

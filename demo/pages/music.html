@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Morning Run · Demo Music</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", sans-serif; background: #101418; color: #eef2f5;
+         height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { padding: 12px 20px; font-weight: 600; letter-spacing: .01em; color: #8fd6b4; border-bottom: 1px solid #1d242b;
+           display: flex; align-items: center; gap: 8px; }
+  header i { width: 10px; height: 10px; border-radius: 50%; background: #3ecf8e; display: block; }
+  main { flex: 1; display: flex; align-items: center; gap: 22px; padding: 0 22px; }
+  .art { width: 148px; height: 148px; border-radius: 10px; flex: none;
+         background: linear-gradient(140deg, #ffb347, #ff6f61 55%, #7a3cff);
+         display: flex; align-items: flex-end; justify-content: center; gap: 7px; padding-bottom: 22px; }
+  .art b { width: 11px; border-radius: 3px; background: rgba(255,255,255,.92); height: 20px;
+           animation: bounce .9s ease-in-out infinite alternate; animation-play-state: paused; }
+  .art b:nth-child(2) { animation-duration: .6s; } .art b:nth-child(3) { animation-duration: .75s; }
+  .art b:nth-child(4) { animation-duration: .5s; } .art b:nth-child(5) { animation-duration: .85s; }
+  body.playing .art b { animation-play-state: running; }
+  @keyframes bounce { from { height: 14px; } to { height: 78px; } }
+  .info { flex: 1; min-width: 0; }
+  h1 { font-size: 26px; font-weight: 650; }
+  .artist { color: #93a1ad; margin-top: 2px; }
+  .state { margin-top: 10px; font-size: 13px; color: #93a1ad; }
+  body.playing .state { color: #3ecf8e; }
+  .bar { margin-top: 14px; height: 4px; border-radius: 2px; background: #27313a; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: #3ecf8e; }
+  .ctl { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  .time { font: 12px "Cascadia Mono", Consolas, monospace; color: #93a1ad; }
+  button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: #3ecf8e; cursor: pointer;
+           display: grid; place-items: center; }
+  button svg { width: 22px; height: 22px; fill: #0b1210; }
+  .pause { display: none; } body.playing .pause { display: block; } body.playing .play { display: none; }
+</style>
+<body>
+<header><i></i>Demo Music</header>
+<main>
+  <div class="art"><b></b><b></b><b></b><b></b><b></b></div>
+  <div class="info">
+    <h1>Morning Run</h1>
+    <div class="artist">Demo track</div>
+    <div class="state" id="state">Paused</div>
+    <div class="bar"><div id="fill"></div></div>
+    <div class="ctl">
+      <button id="btn" aria-label="Play or pause">
+        <svg class="play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg class="pause" viewBox="0 0 24 24"><path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/></svg>
+      </button>
+      <span class="time" id="time">0:00</span>
+    </div>
+  </div>
+</main>
+<audio id="a" src="/media/morning-run.mp3" loop preload="auto"></audio>
+<script src="/common.js"></script>
+<script>
+  const a = document.getElementById("a"), btn = document.getElementById("btn");
+  btn.onclick = () => a.paused ? a.play() : a.pause();
+  const sync = () => {
+    document.body.classList.toggle("playing", !a.paused);
+    document.getElementById("state").textContent = a.paused ? "Paused" : "Playing";
+  };
+  a.onplay = a.onpause = sync;
+  a.ontimeupdate = () => {
+    document.getElementById("fill").style.width = (a.currentTime / (a.duration || 1) * 100) + "%";
+    document.getElementById("time").textContent = fmt(a.currentTime);
+  };
+  reportButton("music", btn);
+</script>
+</body>
+</html>

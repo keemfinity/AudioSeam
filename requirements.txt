@@ -1,0 +1,9 @@
+winsdk
+pycaw
+comtypes
+aiohttp
+pystray
+pillow
+psutil
+pywin32
+pywebview

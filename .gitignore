@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Build output (packaging\build.ps1)
+build/
+dist/
+
+# Demo: recordings, generated media and the throwaway profiles they use.
+# The finished video contains third-party music and video, so it is not kept in the repo.
+demo/out/
+demo/media/
+demo/voice/*
+!demo/voice/narration/
+
+# Local only
+*.lnk
+AudioSeam-overview.md

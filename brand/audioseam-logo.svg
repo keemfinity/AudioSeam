@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512">
+  <!-- AudioSeam: two blocks meeting at a seam, the one that waits and the one that plays -->
+  <rect x="2" y="4" width="8" height="16" rx="2.5" fill="#F26B3A" fill-opacity="0.43"/>
+  <rect x="12" y="4" width="10" height="16" rx="2.5" fill="#F26B3A"/>
+</svg>

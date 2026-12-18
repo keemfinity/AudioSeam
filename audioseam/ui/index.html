@@ -1,0 +1,329 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AudioSeam</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='5' width='7' height='14' rx='2' fill='%23f26b3a' opacity='.4'/%3E%3Crect x='12' y='5' width='9' height='14' rx='2' fill='%23f26b3a'/%3E%3C/svg%3E">
+<style>
+  /* Graphite ramp, one accent: the studio tally lamp. */
+  :root {
+    --bg: #141415; --card: #19191b; --raised: #232325;
+    --line: rgba(237, 237, 237, .08); --line-strong: rgba(237, 237, 237, .16);
+    --text: #ededed; --text-2: #a1a1a6; --muted: #85858b;
+    --accent: #f26b3a;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/20px var(--sans); }
+  main { max-width: 880px; margin: 0 auto; padding: 0 32px 48px; }
+
+  /* Title bar. In the app window it is the window's own chrome: drag it to move. */
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+           height: 52px; padding: 0 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+           user-select: none; }
+  .drag { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; align-self: stretch; }
+  main { padding-top: 24px; }
+
+  /* Window buttons, macOS style: close, minimise, zoom */
+  .lights { display: none; gap: 8px; margin-right: 8px; }
+  body.windowed .lights { display: flex; }
+  .lights button { width: 12px; height: 12px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+                   box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .25); }
+  .lights .close { background: #ff5f57; }
+  .lights .min { background: #febc2e; }
+  .lights .zoom { background: #28c840; }
+  .lights svg { width: 8px; height: 8px; fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: 1.3;
+                stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 120ms var(--ease); }
+  .lights:hover svg, .lights button:focus-visible svg { opacity: 1; }
+  .lights button:active { filter: brightness(.85); }
+  body.blurred .lights button { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  body.blurred .lights:hover .close { background: #ff5f57; }
+  body.blurred .lights:hover .min { background: #febc2e; }
+  body.blurred .lights:hover .zoom { background: #28c840; }
+  .mark { width: 24px; height: 24px; flex: none; }
+  .mark rect { fill: var(--accent); transition: fill 160ms var(--ease); }
+  body.off .mark rect { fill: var(--muted); }
+  .wordmark { font-size: 16px; font-weight: 600; line-height: 1; }
+  #status { color: var(--text-2); margin-left: 4px; min-width: 0; flex: 1;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .power { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 13px; }
+
+  /* switch */
+  .switch { position: relative; display: inline-block; vertical-align: middle; width: 36px; height: 20px; flex: none; }
+  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  .switch span { position: absolute; inset: 0; background: var(--raised); border-radius: 10px;
+                 box-shadow: inset 0 0 0 1px var(--line-strong); transition: background-color 160ms var(--ease); }
+  .switch span::after { content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+                        background: var(--muted); border-radius: 50%;
+                        transition: transform 160ms var(--ease), background-color 160ms var(--ease); }
+  .switch input:checked + span { background: var(--text); box-shadow: none; }
+  .switch input:checked + span::after { transform: translateX(16px); background: var(--bg); }
+  .switch.main input:checked + span { background: var(--accent); }
+  .switch.main input:checked + span::after { background: #fff; }
+  .switch input:disabled { cursor: default; }
+  .switch input:disabled + span { opacity: .35; }
+  .switch input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  /* the queue: who has the floor, who is waiting */
+  .queue { background: var(--card); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 0; }
+  .src { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+         min-height: 56px; padding: 8px 20px; }
+  .src + .src { border-top: 1px solid var(--line); }
+  .lamp { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .src.live .lamp { background: var(--accent); box-shadow: none; }
+  .src .name { font-size: 15px; font-weight: 500; }
+  .src .detail { color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .src .meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .src.live .meta { color: var(--text); }
+  .src.waiting .name { color: var(--text-2); }
+  .queue .empty { display: flex; align-items: center; min-height: 56px; padding: 8px 20px; color: var(--muted); }
+  body.off .queue { opacity: .5; }
+
+  /* settings sections: label column, content column */
+  section { display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: 24px;
+            padding: 24px 0; border-top: 1px solid var(--line); }
+  .queue + section { border-top: 0; margin-top: 16px; }
+  h2 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-2); }
+  .hint { color: var(--muted); font-size: 13px; }
+  p { margin: 0; }
+  ::-webkit-scrollbar { width: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--raised); border-radius: 6px; border: 3px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; font-size: 12px; line-height: 16px; color: var(--muted); padding: 0 12px 8px 0; }
+  td { height: 44px; padding: 0 12px 0 0; border-top: 1px solid var(--line); }
+  td:last-child, th:last-child { padding-right: 0; width: 28px; }
+  td.name { font-weight: 500; }
+  td.name small { font: 400 12px/16px var(--mono); color: var(--muted); margin-left: 8px; }
+  .legend { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .legend b { font-weight: 400; color: var(--text-2); }
+
+  select, input[type=number] { height: 32px; background: var(--raised); color: var(--text); border: 0;
+        box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; padding: 0 8px; font: inherit;
+        transition: box-shadow 160ms var(--ease); }
+  input[type=number] { width: 72px; font-variant-numeric: tabular-nums; }
+  select:hover, input[type=number]:hover, button.quiet:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  button { font: inherit; color: var(--text); cursor: pointer; border: 0; }
+  button.quiet { height: 28px; padding: 0 12px; background: var(--raised); border-radius: 8px;
+                 box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 160ms var(--ease); }
+  button.quiet:active { transform: scale(.98); }
+  button.x { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: none;
+             border-radius: 8px; color: var(--muted); transition: color 160ms var(--ease), background-color 160ms var(--ease); }
+  button.x:hover { color: var(--text); background: var(--raised); }
+  button.x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; pointer-events: none; }
+
+  .row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 0; }
+  .row:first-child { padding-top: 0; min-height: 52px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row label.t { display: block; font-weight: 500; }
+  .unit { color: var(--muted); font-size: 13px; width: 24px; }
+
+  .conn { display: flex; align-items: center; gap: 12px; }
+  .conn .lamp { flex: none; }
+  .conn.on .lamp { background: var(--text); box-shadow: none; }
+  ol { margin: 12px 0 0; padding-left: 20px; color: var(--text-2); font-size: 13px; }
+  ol li { padding: 2px 0; }
+  ol b { font-weight: 500; color: var(--text); }
+  code { font: 400 12px/16px var(--mono); background: var(--raised); padding: 2px 6px; border-radius: 4px;
+         color: var(--text); user-select: all; }
+
+  .log div { display: grid; grid-template-columns: 72px 1fr; font-size: 13px; padding: 2px 0; color: var(--text-2); }
+  .log time { font: 400 12px/20px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font: 400 12px/16px var(--mono); }
+  #offline { display: none; margin-bottom: 16px; padding: 12px 20px; border-radius: 12px;
+             background: var(--card); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+  @media (max-width: 640px) {
+    main { padding: 0 16px 32px; }
+    section { grid-template-columns: 1fr; gap: 12px; }
+    .src { padding: 8px 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="lights">
+    <button class="close" id="w-close" aria-label="Close window" title="Close"><svg viewBox="0 0 8 8"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5"/></svg></button>
+    <button class="min" id="w-min" aria-label="Minimise window" title="Minimise"><svg viewBox="0 0 8 8"><path d="M1 4h6"/></svg></button>
+    <button class="zoom" id="w-zoom" aria-label="Zoom window" title="Zoom"><svg viewBox="0 0 8 8"><path d="M2 5.2V2h3.2M6 2.8V6H2.8"/></svg></button>
+  </div>
+  <div class="drag pywebview-drag-region">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14" rx="2" opacity=".4"/><rect x="12" y="5" width="9" height="14" rx="2"/></svg>
+    <span class="wordmark">AudioSeam</span>
+    <span id="status"></span>
+  </div>
+  <label class="power"><span id="powerlabel">On</span>
+    <span class="switch main"><input type="checkbox" id="enabled" aria-label="AudioSeam on or off"><span></span></span></label>
+</header>
+<main>
+
+  <div id="offline">AudioSeam isn't running. Open it again from the Start menu.</div>
+
+  <div class="queue" id="sources" aria-label="Playing now and waiting"></div>
+
+  <section>
+    <h2>Apps and sites</h2>
+    <div>
+      <table>
+        <thead><tr><th>Source</th><th>When something else starts</th><th>Resume after</th><th></th></tr></thead>
+        <tbody id="rules"></tbody>
+      </table>
+      <div class="legend">
+        <b>Takes turns</b><span>Pauses for whatever starts next, and comes back when that stops</span>
+        <b>Never pause</b><span>Everything else pauses for it, like a call</span>
+        <b>Ignore</b><span>Left alone. Apps that aren't media players start here, so a chat ping won't stop your music</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Timing</h2>
+    <div>
+      <div class="row">
+        <div class="grow"><label class="t" for="delay">Quiet time before resuming</label>
+          <p class="hint">Raise this if music cuts in between two videos</p></div>
+        <input type="number" id="delay" min="0" max="60" step="0.1"><span class="unit">sec</span>
+      </div>
+      <div class="row">
+        <div class="grow"><label class="t" for="forget">Give up resuming after</label>
+          <p class="hint">A paused app stays paused if the interruption ran longer than this. 0 means it always resumes</p></div>
+        <input type="number" id="forget" min="0" max="1440" step="5"><span class="unit">min</span>
+      </div>
+      <div class="row">
+        <div class="grow"><label class="t" for="autostart">Start with Windows</label>
+          <p class="hint">Runs in the tray from sign-in</p></div>
+        <span class="switch"><input type="checkbox" id="autostart"><span></span></span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Browser tabs</h2>
+    <div>
+      <div class="conn" id="conn"><span class="lamp"></span><span id="extstatus"></span></div>
+      <div id="exthelp">
+        <ol>
+          <li>Open <code>chrome://extensions</code>, or the same page in Edge or Brave</li>
+          <li>Turn on <b>Developer mode</b></li>
+          <li>Choose <b>Load unpacked</b> and pick <code id="extpath"></code> <button class="quiet" id="openext">Show folder</button></li>
+          <li>Reload tabs that were already playing</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Activity</h2>
+    <div class="log" id="log"></div>
+  </section>
+  <footer id="ver"></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws, state = null;
+const send = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const BRAND = {chrome: "Chrome", edge: "Edge", brave: "Brave", opera: "Opera", vivaldi: "Vivaldi", firefox: "Firefox"};
+const X_ICON = `<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
+
+function render() {
+  const s = state;
+  document.body.classList.toggle("off", !s.enabled);
+  $("enabled").checked = s.enabled;
+  $("powerlabel").textContent = s.enabled ? "On" : "Off";
+  const live = s.sources.filter(x => x.status === "playing" && x.role !== "ignored");
+  const waiting = s.sources.filter(x => x.status === "waiting");
+  $("status").textContent = !s.enabled ? "Off, everything plays freely"
+    : live.length ? `${live[0].label} has the floor` + (waiting.length ? `, ${waiting.map(w => w.label).join(" and ")} waiting` : "")
+    : "One sound at a time";
+
+  let turn = 0;
+  $("sources").innerHTML = s.sources.length ? s.sources.map(x => {
+    const isLive = x.status === "playing" && x.role !== "ignored";
+    const meta = isLive ? "Playing"
+      : x.status === "playing" ? "Playing, ignored"
+      : `${turn++ ? "Then" : "Next"}, paused for ${esc(x.for || "something else")}`;
+    return `<div class="src ${isLive ? "live" : x.status === "waiting" ? "waiting" : ""}">
+      <span class="lamp"></span>
+      <div><div class="name">${esc(x.label)}</div>${x.detail ? `<div class="detail">${esc(x.detail)}</div>` : ""}</div>
+      <div class="meta">${meta}</div>
+    </div>`;
+  }).join("") : `<div class="empty">Nothing is playing</div>`;
+
+  // Don't rebuild the table while a control in it has focus.
+  if (!$("rules").contains(document.activeElement)) {
+    $("rules").innerHTML = s.rules.map(r => `
+      <tr data-id="${esc(r.id)}">
+        <td class="name">${esc(r.label)}<small>${r.id.startsWith("site:") ? "site" : "app"}</small></td>
+        <td><select class="role" aria-label="Role for ${esc(r.label)}">
+          <option value="normal"${r.role === "normal" ? " selected" : ""}>Takes turns</option>
+          <option value="priority"${r.role === "priority" ? " selected" : ""}>Never pause</option>
+          <option value="ignored"${r.role === "ignored" ? " selected" : ""}>Ignore</option>
+        </select></td>
+        <td><span class="switch"><input type="checkbox" class="auto" aria-label="Resume ${esc(r.label)} after an interruption"${r.auto_resume ? " checked" : ""}${r.role !== "normal" ? " disabled" : ""}><span></span></span></td>
+        <td><button class="x" aria-label="Remove ${esc(r.label)}" title="Remove">${X_ICON}</button></td>
+      </tr>`).join("");
+  }
+  if (document.activeElement !== $("delay")) $("delay").value = s.resume_delay;
+  if (document.activeElement !== $("forget")) $("forget").value = s.forget_after_min;
+  $("autostart").checked = s.autostart;
+
+  const ext = s.extensions.map(b => BRAND[b] || b);
+  $("conn").classList.toggle("on", ext.length > 0);
+  $("extstatus").textContent = ext.length
+    ? `Extension connected in ${ext.join(" and ")}. Each tab takes its own turn`
+    : "No extension connected. Each browser counts as one source, so two tabs can't take turns";
+  $("exthelp").style.display = ext.length ? "none" : "";
+  $("extpath").textContent = s.extension_path;
+  $("log").innerHTML = s.log.map(l => `<div><time>${esc(l.t)}</time><span>${esc(l.text)}</span></div>`).join("")
+    || `<div class="hint">Nothing yet</div>`;
+  $("ver").textContent = "AudioSeam " + s.version + (s.audio_error ? "  audio error: " + s.audio_error : "");
+}
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws/ui`);
+  ws.onopen = () => $("offline").style.display = "none";
+  ws.onmessage = e => { state = JSON.parse(e.data); render(); };
+  ws.onclose = () => { $("offline").style.display = "block"; setTimeout(connect, 1500); };
+}
+connect();
+
+// Window buttons only exist when running inside the app's own window.
+function windowed() {
+  document.body.classList.add("windowed");
+  const api = window.pywebview.api;
+  $("w-close").onclick = () => api.close();
+  $("w-min").onclick = () => api.minimize();
+  $("w-zoom").onclick = () => api.zoom();
+  document.querySelector(".drag").ondblclick = () => api.zoom();
+}
+if (window.pywebview && window.pywebview.api) windowed();
+else window.addEventListener("pywebviewready", windowed);
+window.addEventListener("blur", () => document.body.classList.add("blurred"));
+window.addEventListener("focus", () => document.body.classList.remove("blurred"));
+
+$("enabled").onchange = e => send({type: "enabled", value: e.target.checked});
+$("autostart").onchange = e => send({type: "autostart", value: e.target.checked});
+$("delay").onchange = e => send({type: "resume_delay", value: +e.target.value || 0});
+$("forget").onchange = e => send({type: "forget_after_min", value: +e.target.value || 0});
+$("openext").onclick = () => send({type: "open_extension_folder"});
+$("rules").addEventListener("change", e => {
+  const id = e.target.closest("tr").dataset.id;
+  if (e.target.classList.contains("role")) { send({type: "rule", id, role: e.target.value}); e.target.blur(); }
+  if (e.target.classList.contains("auto")) { send({type: "rule", id, auto_resume: e.target.checked}); e.target.blur(); }
+});
+$("rules").addEventListener("click", e => {
+  const b = e.target.closest("button.x");
+  if (b) send({type: "forget_rule", id: b.closest("tr").dataset.id});
+});
+</script>
+</body>
+</html>

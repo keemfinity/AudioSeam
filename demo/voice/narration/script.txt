@@ -1,0 +1,11 @@
+Eleven v4 (Higgsfield), preset voice "Julian". One file per line, n0.mp3 to n8.mp3.
+
+n0  Ever start a video, and have to scramble to pause your music first? AudioSeam does that for you.
+n1  Here, a song is playing in VLC.
+n2  Now I start a YouTube video. AudioSeam hears the new sound, and pauses VLC for me. No clicking back and forth.
+n3  When I pause the video, the song carries on from the exact same spot.
+n4  It works across apps. Spotify starts, so VLC steps aside again.
+n5  And it remembers the order. YouTube interrupts Spotify, which interrupted VLC, so now two apps are waiting their turn.
+n6  Stop the video, and Spotify comes back first, because it was paused last.
+n7  Stop Spotify, and VLC resumes. I never touched it.
+n8  AudioSeam works with Spotify, VLC, browser tabs, and most media players on Windows. It's free, and open source.
