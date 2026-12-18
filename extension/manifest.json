@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AudioSeam",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Lets the AudioSeam desktop app see which tab is playing sound and pause or resume it. Talks only to AudioSeam on this computer.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },

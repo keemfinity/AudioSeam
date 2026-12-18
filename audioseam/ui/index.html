@@ -154,7 +154,7 @@
     <button class="min" id="w-min" aria-label="Minimise window" title="Minimise"><svg viewBox="0 0 8 8"><path d="M1 4h6"/></svg></button>
     <button class="zoom" id="w-zoom" aria-label="Zoom window" title="Zoom"><svg viewBox="0 0 8 8"><path d="M2 5.2V2h3.2M6 2.8V6H2.8"/></svg></button>
   </div>
-  <div class="drag pywebview-drag-region">
+  <div class="drag">
     <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14" rx="2" opacity=".4"/><rect x="12" y="5" width="9" height="14" rx="2"/></svg>
     <span class="wordmark">AudioSeam</span>
     <span id="status"></span>
@@ -303,7 +303,19 @@ function windowed() {
   $("w-close").onclick = () => api.close();
   $("w-min").onclick = () => api.minimize();
   $("w-zoom").onclick = () => api.zoom();
-  document.querySelector(".drag").ondblclick = () => api.zoom();
+  const bar = document.querySelector(".drag");
+  bar.ondblclick = () => api.zoom();
+  // Windows does the moving. It takes over once the mouse really moves, so clicks and double-clicks still arrive here.
+  let down = null;
+  bar.onpointerdown = e => { down = e.button === 0 && e.isPrimary ? e : null; };
+  window.addEventListener("pointerup", () => down = null);
+  window.addEventListener("pointermove", e => {
+    if (!down) return;
+    if (!(e.buttons & 1)) { down = null; return; }
+    if (Math.hypot(e.screenX - down.screenX, e.screenY - down.screenY) < 3) return;
+    api.drag(down.clientX * devicePixelRatio, down.clientY * devicePixelRatio);
+    down = null;
+  });
 }
 if (window.pywebview && window.pywebview.api) windowed();
 else window.addEventListener("pywebviewready", windowed);
