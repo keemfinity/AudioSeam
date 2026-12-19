@@ -4,7 +4,9 @@
 
 <p align="center"><b>One sound at a time, on Windows.</b></p>
 
-<p align="center"><a href="media/audioseam-launch.mp4"><img src="media/audioseam-launch.jpg" width="720" alt="Watch the AudioSeam video (38 seconds, with sound)"></a></p>
+<p align="center"><a href="https://github.com/keemfinity/AudioSeam/raw/main/media/audioseam-launch.mp4"><img src="media/audioseam-launch.webp" width="800" alt="AudioSeam launch video: Spotify, YouTube and VLC take turns, so only one plays at a time"></a></p>
+
+<p align="center"><a href="https://github.com/keemfinity/AudioSeam/raw/main/media/audioseam-launch.mp4"><b>Watch with sound</b></a> · 38 seconds · 1080p60</p>
 
 AudioSeam is a small, free app that lets only one thing play sound at a time. Start a YouTube video while
 Spotify is playing and Spotify pauses itself; stop the video and Spotify picks up where it left off. It sits
