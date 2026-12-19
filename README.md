@@ -4,6 +4,8 @@
 
 <p align="center"><b>One sound at a time, on Windows.</b></p>
 
+<p align="center"><a href="media/audioseam-launch.mp4"><img src="media/audioseam-launch.jpg" width="720" alt="Watch the AudioSeam video (38 seconds, with sound)"></a></p>
+
 AudioSeam is a small, free app that lets only one thing play sound at a time. Start a YouTube video while
 Spotify is playing and Spotify pauses itself; stop the video and Spotify picks up where it left off. It sits
 in the system tray, ignores chat pings and system sounds, and everything stays on your computer.
@@ -98,6 +100,7 @@ portable zip in `dist\`.
 | `extension/` | Chromium extension (Manifest V3) |
 | `packaging/` | PyInstaller spec, Inno Setup script, build script |
 | `demo/` | Scripts that record and edit the demo video |
+| `media/` | The launch video at the top of this page |
 
 Built with Python 3.10, pycaw, winsdk, pywin32, aiohttp, pywebview and pystray.
 
@@ -119,4 +122,4 @@ Built with Python 3.10, pycaw, winsdk, pywin32, aiohttp, pywebview and pystray.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). This does not cover the launch video: the music, video clips and app logos in it belong to their owners.
